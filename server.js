@@ -1,60 +1,75 @@
 const express = require('express');
 const path = require('path');
+const { Pool } = require('pg');
+
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: { rejectUnauthorized: false }
+});
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-// "Base de datos" en memoria
-let usuarios = [
-  { id: 1, nombre: "Alejandra Atanacio", email: "ale@example.com", edad: 20 }
-];
-let siguienteId = 2;
-
-// Listar todos los usuarios
-app.get('/api/usuarios', (req, res) => {
-  res.json(usuarios);
+app.get('/api/usuarios', async (req, res) => {
+  try {
+    const resultado = await pool.query('SELECT * FROM usuarios ORDER BY id');
+    res.json(resultado.rows);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
-// Obtener un usuario por id
-app.get('/api/usuarios/:id', (req, res) => {
-  const usuario = usuarios.find(u => u.id === parseInt(req.params.id));
-  if (!usuario) return res.status(404).json({ error: "Usuario no encontrado" });
-  res.json(usuario);
+app.get('/api/usuarios/:id', async (req, res) => {
+  try {
+    const resultado = await pool.query('SELECT * FROM usuarios WHERE id = $1', [req.params.id]);
+    if (resultado.rows.length === 0) return res.status(404).json({ error: "Usuario no encontrado" });
+    res.json(resultado.rows[0]);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
-// Crear usuario
-app.post('/api/usuarios', (req, res) => {
+app.post('/api/usuarios', async (req, res) => {
   const { nombre, email, edad } = req.body;
   if (!nombre || !email) {
     return res.status(400).json({ error: "nombre y email son obligatorios" });
   }
-  const nuevoUsuario = { id: siguienteId++, nombre, email, edad };
-  usuarios.push(nuevoUsuario);
-  res.status(201).json(nuevoUsuario);
+  try {
+    const resultado = await pool.query(
+      'INSERT INTO usuarios (nombre, email, edad) VALUES ($1, $2, $3) RETURNING *',
+      [nombre, email, edad]
+    );
+    res.status(201).json(resultado.rows[0]);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
-// Actualizar usuario
-app.put('/api/usuarios/:id', (req, res) => {
-  const usuario = usuarios.find(u => u.id === parseInt(req.params.id));
-  if (!usuario) return res.status(404).json({ error: "Usuario no encontrado" });
-
+app.put('/api/usuarios/:id', async (req, res) => {
   const { nombre, email, edad } = req.body;
-  if (nombre !== undefined) usuario.nombre = nombre;
-  if (email !== undefined) usuario.email = email;
-  if (edad !== undefined) usuario.edad = edad;
-
-  res.json(usuario);
+  try {
+    const resultado = await pool.query(
+      'UPDATE usuarios SET nombre = $1, email = $2, edad = $3 WHERE id = $4 RETURNING *',
+      [nombre, email, edad, req.params.id]
+    );
+    if (resultado.rows.length === 0) return res.status(404).json({ error: "Usuario no encontrado" });
+    res.json(resultado.rows[0]);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
-// Eliminar usuario
-app.delete('/api/usuarios/:id', (req, res) => {
-  const index = usuarios.findIndex(u => u.id === parseInt(req.params.id));
-  if (index === -1) return res.status(404).json({ error: "Usuario no encontrado" });
-
-  usuarios.splice(index, 1);
-  res.json({ mensaje: "Usuario eliminado" });
+app.delete('/api/usuarios/:id', async (req, res) => {
+  try {
+    const resultado = await pool.query('DELETE FROM usuarios WHERE id = $1 RETURNING *', [req.params.id]);
+    if (resultado.rows.length === 0) return res.status(404).json({ error: "Usuario no encontrado" });
+    res.json({ mensaje: "Usuario eliminado" });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 app.listen(PORT, () => {
