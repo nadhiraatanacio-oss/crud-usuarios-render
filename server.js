@@ -18,6 +18,7 @@ app.get('/api/usuarios', async (req, res) => {
     const resultado = await pool.query('SELECT * FROM usuarios ORDER BY id');
     res.json(resultado.rows);
   } catch (err) {
+    console.error('ERROR DB:', err);
     res.status(500).json({ error: err.message });
   }
 });
@@ -28,6 +29,7 @@ app.get('/api/usuarios/:id', async (req, res) => {
     if (resultado.rows.length === 0) return res.status(404).json({ error: "Usuario no encontrado" });
     res.json(resultado.rows[0]);
   } catch (err) {
+    console.error('ERROR DB:', err);
     res.status(500).json({ error: err.message });
   }
 });
@@ -44,6 +46,7 @@ app.post('/api/usuarios', async (req, res) => {
     );
     res.status(201).json(resultado.rows[0]);
   } catch (err) {
+    console.error('ERROR DB:', err);
     res.status(500).json({ error: err.message });
   }
 });
@@ -58,6 +61,7 @@ app.put('/api/usuarios/:id', async (req, res) => {
     if (resultado.rows.length === 0) return res.status(404).json({ error: "Usuario no encontrado" });
     res.json(resultado.rows[0]);
   } catch (err) {
+    console.error('ERROR DB:', err);
     res.status(500).json({ error: err.message });
   }
 });
@@ -68,6 +72,7 @@ app.delete('/api/usuarios/:id', async (req, res) => {
     if (resultado.rows.length === 0) return res.status(404).json({ error: "Usuario no encontrado" });
     res.json({ mensaje: "Usuario eliminado" });
   } catch (err) {
+    console.error('ERROR DB:', err);
     res.status(500).json({ error: err.message });
   }
 });
