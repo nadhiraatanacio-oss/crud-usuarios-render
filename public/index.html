@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRUD Usuarios</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f2f2f2; margin: 0; padding: 40px; }
+        .contenedor { max-width: 700px; margin: auto; background: #eaf2f7; padding: 30px; border-radius: 15px; }
+        h1 { text-align: center; color: #333; }
+        form { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        input { padding: 8px; border-radius: 6px; border: 1px solid #ccc; flex: 1; min-width: 120px; }
+        button { padding: 8px 16px; border: none; border-radius: 6px; background: #4a90a4; color: white; cursor: pointer; }
+        button:hover { background: #3a7383; }
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background: #9ebabe; color: white; }
+        .acciones button { margin-right: 5px; background: #d9534f; }
+        .acciones .editar { background: #f0ad4e; }
+    </style>
+</head>
+<body>
+    <div class="contenedor">
+        <h1>CRUD de Usuarios</h1>
+        <form id="formUsuario">
+            <input type="hidden" id="id">
+            <input type="text" id="nombre" placeholder="Nombre" required>
+            <input type="email" id="email" placeholder="Email" required>
+            <input type="number" id="edad" placeholder="Edad">
+            <button type="submit">Guardar</button>
+        </form>
+        <table>
+            <thead>
+                <tr><th>ID</th><th>Nombre</th><th>Email</th><th>Edad</th><th>Acciones</th></tr>
+            </thead>
+            <tbody id="tablaUsuarios"></tbody>
+        </table>
+    </div>
+
+    <script>
+        const form = document.getElementById('formUsuario');
+        const tabla = document.getElementById('tablaUsuarios');
+
+        async function cargarUsuarios() {
+            const res = await fetch('/api/usuarios');
+            const usuarios = await res.json();
+            tabla.innerHTML = '';
+            usuarios.forEach(u => {
+                tabla.innerHTML += `
+                    <tr>
+                        <td>${u.id}</td>
+                        <td>${u.nombre}</td>
+                        <td>${u.email}</td>
+                        <td>${u.edad ?? ''}</td>
+                        <td class="acciones">
+                            <button class="editar" onclick="editarUsuario(${u.id}, '${u.nombre}', '${u.email}', ${u.edad})">Editar</button>
+                            <button onclick="eliminarUsuario(${u.id})">Eliminar</button>
+                        </td>
+                    </tr>`;
+            });
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('id').value;
+            const nombre = document.getElementById('nombre').value;
+            const email = document.getElementById('email').value;
+            const edad = document.getElementById('edad').value;
+
+            if (id) {
+                await fetch(`/api/usuarios/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ nombre, email, edad: Number(edad) })
+                });
+            } else {
+                await fetch('/api/usuarios', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ nombre, email, edad: Number(edad) })
+                });
+            }
+            form.reset();
+            document.getElementById('id').value = '';
+            cargarUsuarios();
+        });
+
+        function editarUsuario(id, nombre, email, edad) {
+            document.getElementById('id').value = id;
+            document.getElementById('nombre').value = nombre;
+            document.getElementById('email').value = email;
+            document.getElementById('edad').value = edad;
+        }
+
+        async function eliminarUsuario(id) {
+            await fetch(`/api/usuarios/${id}`, { method: 'DELETE' });
+            cargarUsuarios();
+        }
+
+        cargarUsuarios();
+    </script>
+</body>
+</html>
